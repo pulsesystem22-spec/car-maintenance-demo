@@ -1,0 +1,13 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102c34"><title>سجل صيانة العربية</title><link rel="manifest" href="./app.webmanifest"><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./style.css"><script defer src="./app.js"></script></head><body>
+<main><header><div class="eyebrow">دفتر العربية</div><h1>سجل صيانة العربية</h1><p>من تغيير الزيت لآخر إصلاح. كل صيانة وتكلفتها في مكان واحد.</p><span id="offline">جاري تجهيز العمل بدون إنترنت</span></header>
+<section class="summary" aria-label="ملخص الصيانة"><div><small>عمليات الصيانة</small><strong id="count">٠</strong></div><div><small>إجمالي التكاليف المسجّلة</small><strong id="total">٠ ج.م.</strong></div></section>
+<section class="panel"><h2 id="form-title">سجّل صيانة جديدة</h2><form id="form"><div class="fields">
+<label>نوع الصيانة <input name="job" required maxlength="100" placeholder="مثلاً: تغيير زيت وفلتر"></label>
+<label>تاريخ الصيانة <input name="date" type="date" required></label>
+<label>قراءة العداد (كم) <input name="km" type="text" inputmode="numeric" maxlength="12" placeholder="مثلاً: 107000"></label>
+<label>التكلفة بالجنيه <input name="cost" type="text" inputmode="decimal" maxlength="15" placeholder="اختياري"></label>
+<label>الورشة <input name="shop" maxlength="100" placeholder="اختياري"></label>
+<label>ملاحظات <input name="note" maxlength="250" placeholder="قطعة تم تغييرها أو ملاحظة للمتابعة"></label></div>
+<div class="controls"><button type="submit" id="save" disabled>حفظ الصيانة</button><button type="button" class="light" id="cancel" hidden>إلغاء التعديل</button></div><p id="status" role="status"></p></form></section>
+<section class="panel"><div class="section-title"><h2>الصيانات المسجّلة</h2><button id="export" class="light" type="button" disabled>تنزيل نسخة JSON</button></div><p id="empty">لسه مفيش صيانة مسجلة.</p><ul id="records"></ul></section>
+<footer>بياناتك محفوظة في المتصفح على الجهاز ده فقط. مسح بيانات الموقع يمسح السجل.</footer></main></body></html>

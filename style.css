@@ -27,3 +27,10 @@ html{scroll-padding-bottom:calc(105px + env(safe-area-inset-bottom,0px))}
 .bottom-nav a[aria-current=page] svg{top:-22px;width:50px;height:50px;padding:12px;background:#fff;color:#185c50;box-shadow:0 5px 13px #17544125, inset 0 0 0 1px #edf3ef}
 .bottom-nav a:focus-visible{outline:2px solid #2c8e76;outline-offset:-1px}
 @media(prefers-reduced-motion:reduce){.bottom-nav a svg{transition:none}}
+
+/* Match the header palette, with white circular controls. */
+.bottom-nav .dock-surface{filter:drop-shadow(0 -4px 12px #122f352c)}
+.bottom-nav a,.bottom-nav a[aria-current=page]{color:#f0faf6}
+.bottom-nav a svg{top:6px;width:34px;height:34px;padding:7px;background:#fff;color:#235648;box-shadow:0 2px 7px #102c3430}
+.bottom-nav a[aria-current=page] svg{top:-22px;width:50px;height:50px;padding:12px;color:#185c50;box-shadow:0 5px 13px #102c3455,inset 0 0 0 1px #edf3ef}
+.bottom-nav a:focus-visible{outline-color:#b5e5cf}

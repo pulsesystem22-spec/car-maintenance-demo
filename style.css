@@ -34,3 +34,9 @@ html{scroll-padding-bottom:calc(105px + env(safe-area-inset-bottom,0px))}
 .bottom-nav a svg{top:6px;width:34px;height:34px;padding:7px;background:#fff;color:#235648;box-shadow:0 2px 7px #102c3430}
 .bottom-nav a[aria-current=page] svg{top:-22px;width:50px;height:50px;padding:12px;color:#185c50;box-shadow:0 5px 13px #102c3455,inset 0 0 0 1px #edf3ef}
 .bottom-nav a:focus-visible{outline-color:#b5e5cf}
+
+.hero-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.install-button{display:inline-flex;align-items:center;gap:7px;background:#fff;color:#185c50;border-radius:999px;font-size:.88rem;box-shadow:0 3px 10px #102c3430}
+.install-button:focus-visible{outline-color:#b5e5cf}
+header .install-help{margin:12px 0 0;max-width:58ch;font-size:.88rem;color:#ecfaf3}
+@media (display-mode:standalone){#install,#install-help{display:none!important}}

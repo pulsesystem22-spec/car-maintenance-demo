@@ -40,3 +40,22 @@ el('car-form').addEventListener('submit',async e=>{e.preventDefault();if(!db||bu
 busy=true;el('car-add').disabled=true;try{const id=await transact('readwrite',s=>s.add({name}),'cars');cars.push({id,name});el('car-form').reset();renderCars();el('export').disabled=false;el('car-status').textContent='تمت إضافة العربية. اختارها عشان تبدأ تسجل صيانتها.'}catch{el('car-status').textContent='العربية ما اتحفظتش.'}finally{busy=false;el('car-add').disabled=false}});
 reset();openDB().then(async x=>{db=x;cars=await transact('readonly',s=>s.getAll(),'cars');if(activeCar&&!cars.some(c=>c.id===activeCar))activeCar=0;await refresh();el('save').disabled=false;el('car-add').disabled=false}).catch(()=>{el('status').textContent='التخزين المحلي غير متاح في المتصفح ده.';el('car-status').textContent=el('status').textContent;});
 if('serviceWorker'in navigator){const state=el('offline');const ready=()=>{if(navigator.serviceWorker.controller)state.textContent='جاهز للاستخدام بدون إنترنت'};navigator.serviceWorker.addEventListener('controllerchange',ready);navigator.serviceWorker.register('./sw.js').then(ready).catch(()=>{state.textContent='العمل بدون إنترنت غير متاح هنا'})}else el('offline').textContent='العمل بدون إنترنت غير متاح هنا';
+
+const installButton=el('install'),installHelp=el('install-help');
+let installPrompt=null,alreadyInstalled=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+function hideInstallHelp(){installHelp.hidden=true;installButton.setAttribute('aria-expanded','false')}
+function setInstalled(){alreadyInstalled=true;installPrompt=null;installButton.hidden=true;hideInstallHelp()}
+function explainInstall(){
+ const android=/Android/i.test(navigator.userAgent);
+ installHelp.textContent=android?'لو فاتح الصفحة من جوّه تطبيق تاني، افتحها في Chrome. من قائمة ⋮ اختار «إضافة إلى الشاشة الرئيسية» ثم «تثبيت» لو ظهر.':'من قائمة المتصفح، اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» لو الخيار متاح.';
+ installHelp.hidden=false;installButton.setAttribute('aria-expanded','true');
+}
+if(alreadyInstalled)setInstalled();
+window.addEventListener('beforeinstallprompt',event=>{if(alreadyInstalled)return;event.preventDefault();installPrompt=event;hideInstallHelp()});
+window.addEventListener('appinstalled',setInstalled);
+installButton.addEventListener('click',async()=>{
+ if(alreadyInstalled)return;
+ if(!installPrompt){if(installHelp.hidden)explainInstall();else hideInstallHelp();return;}
+ const prompt=installPrompt;installPrompt=null;hideInstallHelp();installButton.disabled=true;
+ try{await prompt.prompt();const choice=await prompt.userChoice;if(choice.outcome==='accepted')setInstalled()}catch{explainInstall()}finally{installButton.disabled=false}
+});

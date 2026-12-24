@@ -13,3 +13,17 @@ html{scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
 .active-car{color:#21564f;font-weight:700;margin:12px 4px 0}.page-kicker{color:#226351;margin-bottom:8px}
 .car-list{padding:0;list-style:none;margin:16px 0}.car-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e0e9e6;overflow-wrap:anywhere}
 .car-list small,.status{color:#21564f}.new-car{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.new-car label{flex:1 1 180px}.new-car button{flex:none}.status{margin-top:8px}.export-all{margin-top:12px}
+
+/* The active tab lifts over a moving cutout in the white dock. */
+body{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+html{scroll-padding-bottom:calc(105px + env(safe-area-inset-bottom,0px))}
+.bottom-nav{border-top:0;background:transparent;box-shadow:none;padding:0 max(4px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));isolation:isolate}
+.bottom-nav .dock-surface{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;pointer-events:none;filter:drop-shadow(0 -5px 15px #163a3429)}
+.bottom-nav .dock-tabs{gap:0;width:min(510px,100%);min-height:68px}
+.bottom-nav a{position:relative;display:block;text-align:center;min-height:68px;border-radius:12px;color:#526765;font-size:.79rem;font-weight:650}
+.bottom-nav a span{position:absolute;inset:46px 0 auto;line-height:16px;pointer-events:none}
+.bottom-nav a svg{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:30px;height:30px;padding:4px;border-radius:50%;box-sizing:border-box;transition:top .28s cubic-bezier(.2,.8,.25,1),color .18s,background-color .18s,box-shadow .2s;pointer-events:none}
+.bottom-nav a[aria-current=page]{background:transparent;color:#1a6553;font-weight:780}
+.bottom-nav a[aria-current=page] svg{top:-22px;width:50px;height:50px;padding:12px;background:#fff;color:#185c50;box-shadow:0 5px 13px #17544125, inset 0 0 0 1px #edf3ef}
+.bottom-nav a:focus-visible{outline:2px solid #2c8e76;outline-offset:-1px}
+@media(prefers-reduced-motion:reduce){.bottom-nav a svg{transition:none}}

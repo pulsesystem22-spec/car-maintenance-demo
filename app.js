@@ -7,7 +7,15 @@ const dateFmt = new Intl.DateTimeFormat('ar-EG',{dateStyle:'medium'});
 let db, rows=[], allRows=[], cars=[], activeCar=0, editing=null, busy=false;
 try{const saved=Number(localStorage.getItem('car-maintenance-active-v2'));if(Number.isSafeInteger(saved)&&saved>0)activeCar=saved}catch{}
 const views=['home','cars','more'];
-function renderView(){const dest=location.hash.slice(1),view=views.includes(dest)?dest:'home';for(const k of views){el('view-'+k).hidden=k!==view;const link=document.querySelector('[data-view="'+k+'"]');if(k===view)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')}window.scrollTo(0,0)}
+const nav=document.querySelector('.bottom-nav'),dockPath=el('dock-path');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let dockX=null,dockFrame=0;
+function drawDock(x){const w=nav.clientWidth,h=nav.clientHeight;if(!w||!h)return;dockPath.setAttribute('d',`M0 0 H${x-54} C${x-39} 0 ${x-35} 5 ${x-28} 16 C${x-21} 31 ${x-12} 36 ${x} 36 C${x+12} 36 ${x+21} 31 ${x+28} 16 C${x+35} 5 ${x+39} 0 ${x+54} 0 H${w} V${h} H0Z`)}
+function moveDock(animate=true){const a=nav.querySelector('[aria-current="page"]').getBoundingClientRect(),outer=nav.getBoundingClientRect();const goal=a.left+a.width/2-outer.left;const from=dockX??goal;cancelAnimationFrame(dockFrame);
+if(!animate||reducedMotion.matches||Math.abs(from-goal)<1){dockX=goal;drawDock(goal);return}
+let start;function tick(now){start??=now;const t=Math.min(1,(now-start)/300);dockX=from+(goal-from)*(1-Math.pow(1-t,3));drawDock(dockX);if(t<1)dockFrame=requestAnimationFrame(tick)}dockFrame=requestAnimationFrame(tick)}
+window.addEventListener('resize',()=>moveDock(false));
+function renderView(){const dest=location.hash.slice(1),view=views.includes(dest)?dest:'home';for(const k of views){el('view-'+k).hidden=k!==view;const link=document.querySelector('[data-view="'+k+'"]');if(k===view)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')}moveDock();window.scrollTo(0,0)}
 window.addEventListener('hashchange',renderView);renderView();
 function localDate(){const n=new Date();return [n.getFullYear(),n.getMonth()+1,n.getDate()].map(x=>String(x).padStart(2,'0')).join('-')}
 function norm(s){return s.trim().replace(/[٠-٩۰-۹]/g,c=>{const n=c.charCodeAt(0);return String(n>=1776?n-1776:n-1632)}).replace(/٫/g,'.')}

@@ -62,3 +62,40 @@ header .install-help{margin:12px 0 0;max-width:58ch;font-size:.88rem;color:#ecfa
 .system-context{margin:-7px 0 13px;color:#48645f;font-size:.85rem}
 .record-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .system-chip{font-size:.72rem;font-weight:700;color:#185c50;background:#e6f3ec;padding:2px 8px;border-radius:999px}
+
+/* A continuous, responsive road; each row is one bend in the route. */
+.route-help{font-size:.84rem;color:#48645f;margin-bottom:8px}
+#records.maintenance-route{list-style:none;max-width:560px;margin:14px auto 0;padding:0;overflow:hidden;border-radius:16px;background:#f4f7f3}
+#records .route-row{position:relative;height:120px;margin:0;padding:0;border:0;isolation:isolate}
+#records .route-end{height:112px}
+.road-svg{position:absolute;display:block;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:-1}
+.road-svg path{fill:none;vector-effect:non-scaling-stroke}
+.road-bed{stroke:#203337;stroke-width:20}
+.road-dash{stroke:#f4f7f3;stroke-width:1.6;stroke-dasharray:6 6}
+.route-end .road-bed{stroke-linecap:round}
+.station-button{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:transparent;color:#102c34;text-align:inherit}
+.station-button:focus-visible{outline-offset:-4px}
+.station-disc,.station-caption{position:absolute;top:50%;transform:translate(-50%,-50%)}
+.station-disc{left:var(--disc);display:grid;place-items:center;width:clamp(40px,12vw,52px);aspect-ratio:1;border-radius:50%;background:#ffd34b;color:#172b2d;border:2px solid #8b6211;box-shadow:0 0 0 3px #fff8d9,0 5px 12px #172b2d32}
+.station-disc svg{width:50%;height:50%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.route-right{--disc:72.222%;--caption:39%}
+.route-left{--disc:27.778%;--caption:61%}
+.station-caption{left:var(--caption);display:grid;gap:2px;width:36%;text-align:center;line-height:1.24}
+.station-caption strong{font-size:clamp(.76rem,3.25vw,.98rem);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.station-caption small{color:#405b56;font-size:.69rem}
+.station-category{font-size:.65rem;color:#24554a}
+.station-button:hover .station-disc{box-shadow:0 0 0 3px #fff1ba,0 5px 14px #172b2d52}
+.route-end .station-disc{left:50%;top:43%;background:#fffef8;border:2px dashed #a57912;box-shadow:0 0 0 3px #fff2c1}
+.route-end .station-caption{left:50%;top:79%;width:92%}
+.maintenance-dialog{width:min(95%,510px);max-height:calc(100dvh - 36px);overflow:auto;padding:clamp(16px,5vw,26px);border:1px solid #d6e5df;border-radius:20px;color:#142c35;box-shadow:0 15px 60px #102c3452}
+.maintenance-dialog::backdrop{background:#102c3480}
+body:has(.maintenance-dialog[open]){overflow:hidden}
+.dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
+.dialog-heading h2{margin:3px 0 0;overflow-wrap:anywhere}
+.close-dialog{flex:none;display:grid;place-items:center;padding:0;width:44px;min-height:44px;font-size:1.4rem}
+#record-fields{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#record-fields>div{background:#f2f7f4;border-radius:12px;padding:10px;overflow-wrap:anywhere}
+#record-fields dt{font-size:.78rem;color:#48645f}
+#record-fields dd{margin:0;font-weight:650}
+#form-status,#record-status{font-size:.86rem;color:#8b2831;margin-top:6px}
+@media(max-width:340px){.station-caption{width:33%}.station-disc{width:37px}}

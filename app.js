@@ -18,7 +18,7 @@ const systems=[
  ['ac','التكييف','<path d="M12 3v18M4 7l16 10M4 17 20 7M9 5l3 2 3-2M9 19l3-2 3 2M4 10l3-1V6m10 12v-3l3-1M4 14l3 1v3m10-12v3l3 1"/>'],
  ['other','أخرى','<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>']
 ];
-let activeSystem='all';
+let activeSystem='all',storageReady=false;
 const systemLabel=id=>systems.find(s=>s[0]===id)?.[1];
 const storedSystem=row=>systemLabel(row.system)&&row.system!=='all'?row.system:null;
 function renderSystemView(){
@@ -61,23 +61,78 @@ function norm(s){return s.trim().replace(/[٠-٩۰-۹]/g,c=>{const n=c.charCodeA
 function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('car-maintenance-local-v1',2);r.onupgradeneeded=()=>{const s=r.result.objectStoreNames;if(!s.contains('maintenance'))r.result.createObjectStore('maintenance',{keyPath:'id',autoIncrement:true});if(!s.contains('cars'))r.result.createObjectStore('cars',{keyPath:'id',autoIncrement:true});};r.onsuccess=()=>{const conn=r.result;conn.onversionchange=()=>conn.close();ok(conn);};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'));})}
 function transact(mode,fn,store='maintenance'){return new Promise((ok,no)=>{const t=db.transaction(store,mode),r=fn(t.objectStore(store));t.oncomplete=()=>ok(r.result);t.onerror=()=>no(t.error||r.error);t.onabort=()=>no(t.error||r.error);})}
 function reset(){editing=null;form.reset();field('date').value=localDate();el('form-title').textContent='سجّل عطل أو صيانة';el('save').textContent='حفظ الصيانة';el('cancel').hidden=true}
-function edit(row){selectSystem(storedSystem(row)||'all',true);editing=row.id;for(const k of ['job','date','km','cost','shop','note'])field(k).value=row[k]??'';el('form-title').textContent='تعديل السجل';el('save').textContent='حفظ التعديل';el('cancel').hidden=false;field('job').focus()}
+function edit(row){selectSystem(storedSystem(row)||'all',true);editing=row.id;for(const k of ['job','date','km','cost','shop','note'])field(k).value=row[k]??'';el('form-title').textContent='تعديل السجل';el('save').textContent='حفظ التعديل';el('cancel').hidden=false;}
 function button(txt,css,act){const b=document.createElement('button');b.type='button';b.className=css;b.textContent=txt;b.addEventListener('click',act);return b}
 function p(tag,txt,css){const n=document.createElement(tag);n.textContent=txt;if(css)n.className=css;return n}
 function renderCars(){const a=[{id:0,name:'العربية الأولى'},...cars];el('car-list').replaceChildren(...a.map(car=>{const li=p('li','');li.append(p('strong',car.name));if(car.id===activeCar)li.append(p('small','محددة حاليًا'));else li.append(button('اختيار','light',async()=>{if(busy)return;activeCar=car.id;try{localStorage.setItem('car-maintenance-active-v2',String(activeCar))}catch{}activeSystem='all';reset();el('status').textContent='';await refresh();location.hash='home'}));return li}));el('active-car').textContent=(a.find(c=>c.id===activeCar)??a[0]).name}
 async function refresh(){allRows=(await transact('readonly',s=>s.getAll())).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);rows=allRows.filter(row=>(row.carId??0)===activeCar);renderCars();
 el('count').textContent=fmt.format(rows.length);el('total').textContent=fmt.format(rows.reduce((a,b)=>a+(b.cost??0),0))+' ج.م.';el('export').disabled=!allRows.length&&!cars.length;renderSystemView();}
-function renderRecords(shown){el('records').replaceChildren(...shown.map(row=>{const li=p('li','');const d=[dateFmt.format(new Date(row.date+'T12:00:00')),row.km==null?'':fmt.format(row.km)+' كم',row.cost==null?'التكلفة غير مسجّلة':fmt.format(row.cost)+' ج.م.',row.shop].filter(Boolean).join(' · ');const a=p('div','','row-actions');
-a.append(button('تعديل','light',()=>edit(row)),button('حذف','danger',async()=>{if(!confirm('تحذف عملية الصيانة دي؟'))return;try{await transact('readwrite',s=>s.delete(row.id));if(editing===row.id)reset();await refresh();el('status').textContent='تم الحذف.'}catch{el('status').textContent='الحذف ما تمّش.'}}));const title=p('div','','record-heading');title.append(p('strong',row.job),p('span',systemLabel(storedSystem(row))||'بدون تصنيف','system-chip'));li.append(title,p('p',d,'details'));if(row.note)li.append(p('p',row.note,'details'));li.append(a);return li}));}
+function openEntry(row){
+ el('form-status').textContent='';
+ if(row){edit(row)}else{reset()}
+ el('cancel').hidden=false;
+ el('cancel').textContent=row?'إلغاء التعديل':'إلغاء';
+ el('form-dialog').showModal();
+ field('job').focus();
+}
+function openDetails(row){
+ el('record-name').textContent=row.job;
+ const values=[
+  ['النظام',systemLabel(storedSystem(row))||'بدون تصنيف'],
+  ['التاريخ',dateFmt.format(new Date(row.date+'T12:00:00'))],
+  ['قراءة العداد',row.km==null?'غير مسجّلة':fmt.format(row.km)+' كم'],
+  ['التكلفة',row.cost==null?'غير مسجّلة':fmt.format(row.cost)+' ج.م.'],
+  ['الورشة',row.shop||'غير مسجّلة'],['ملاحظات',row.note||'بدون ملاحظات']
+ ];
+ el('record-fields').replaceChildren(...values.map(([key,value])=>{const item=p('div','');item.append(p('dt',key),p('dd',value));return item}));
+ el('record-status').textContent='';
+ el('record-controls').replaceChildren(button('تعديل','light',()=>{el('record-dialog').close();openEntry(row)}),button('حذف','danger',async()=>{
+  if(busy||!confirm('تحذف عملية الصيانة دي؟'))return;
+  busy=true;
+  try{await transact('readwrite',s=>s.delete(row.id));await refresh();el('record-dialog').close();el('status').textContent='تم الحذف.'}
+  catch{el('record-status').textContent='الحذف ما تمّش.'}
+  finally{busy=false}
+ }));
+ el('record-dialog').showModal();
+}
+const roadPaths={
+ right:'M180 -2 V2 H260 C304 2 328 27 328 60 C328 93 304 118 260 118 H180 V122',
+ left:'M180 -2 V2 H100 C56 2 32 27 32 60 C32 93 56 118 100 118 H180 V122',
+ end:'M180 -2 V48'
+};
+const plusIcon='<path d="M12 5v14M5 12h14"/>';
+const toolIcon='<path d="m14.8 6.7 2.5 2.5L21 5.5a5.5 5.5 0 0 1-7.1 7.1L7 19.5a1.8 1.8 0 0 1-2.5-2.5l6.9-6.9a5.5 5.5 0 0 1 7.1-7.1z"/>';
+function routeRow(row,index){
+ const isAdd=!row;
+ const side=isAdd?'end':index%2?'left':'right';
+ const li=p('li','','route-row route-'+side);
+ li.insertAdjacentHTML('afterbegin','<svg class="road-svg" viewBox="0 0 360 120" preserveAspectRatio="none" aria-hidden="true"><path class="road-bed" d="'+roadPaths[side]+'"/><path class="road-dash" d="'+roadPaths[side]+'"/></svg>');
+ const b=button('','station-button',()=>isAdd?openEntry(null):openDetails(row));
+ const icon=isAdd?plusIcon:(systems.find(s=>s[0]===storedSystem(row))?.[2]||toolIcon);
+ b.innerHTML='<span class="station-disc"><svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg></span>';
+ const caption=p('span','','station-caption');
+ caption.append(p('strong',isAdd?'إضافة صيانة جديدة':row.job));
+ if(!isAdd){caption.append(p('small',dateFmt.format(new Date(row.date+'T12:00:00'))));const label=systemLabel(storedSystem(row));if(label)caption.append(p('span',label,'station-category'))}
+ b.append(caption);b.disabled=isAdd&&!storageReady;li.append(b);
+ return li;
+}
+function renderRecords(shown){
+ const timeline=[...shown].reverse();
+ el('records').replaceChildren(...timeline.map(routeRow),routeRow(null,timeline.length));
+}
+el('record-close').addEventListener('click',()=>el('record-dialog').close());
+el('form-close').addEventListener('click',()=>{if(!busy)el('form-dialog').close()});
+el('form-dialog').addEventListener('cancel',event=>{if(busy)event.preventDefault()});
+el('form-dialog').addEventListener('close',()=>{reset();el('form-status').textContent=''});
 form.addEventListener('submit',async e=>{e.preventDefault();if(busy||!db)return;const job=field('job').value.trim(),km=norm(field('km').value),cost=norm(field('cost').value),date=field('date').value;
-if(!job){el('status').textContent='اكتب نوع الصيانة.';return}
-if((km&&!/^[0-9]{1,9}$/.test(km))||(cost&&!/^[0-9]{1,10}(\.[0-9]{1,2})?$/.test(cost))){el('status').textContent='العداد رقم صحيح والتكلفة رقم بالجنيه، بدون فواصل آلاف.';return}
-const row={job,date,carId:activeCar,system:activeSystem==='all'?null:activeSystem,km:km?Number(km):null,cost:cost?Number(cost):null,shop:field('shop').value.trim(),note:field('note').value.trim()};if(editing!==null)row.id=editing;busy=true;el('save').disabled=true;try{await transact('readwrite',s=>s.put(row));reset();await refresh();el('status').textContent='اتحفظت على الجهاز ده.'}catch{el('status').textContent='الحفظ ما تمّش. اتأكد إن المتصفح يسمح بالتخزين.'}finally{busy=false;el('save').disabled=false}});
-el('cancel').addEventListener('click',()=>{reset();el('status').textContent=''});
+if(!job){el('form-status').textContent='اكتب نوع الصيانة.';return}
+if((km&&!/^[0-9]{1,9}$/.test(km))||(cost&&!/^[0-9]{1,10}(\.[0-9]{1,2})?$/.test(cost))){el('form-status').textContent='العداد رقم صحيح والتكلفة رقم بالجنيه، بدون فواصل آلاف.';return}
+const row={job,date,carId:activeCar,system:activeSystem==='all'?null:activeSystem,km:km?Number(km):null,cost:cost?Number(cost):null,shop:field('shop').value.trim(),note:field('note').value.trim()};if(editing!==null)row.id=editing;busy=true;el('save').disabled=true;try{await transact('readwrite',s=>s.put(row));await refresh();el('form-dialog').close();el('status').textContent='اتحفظت على الجهاز ده.'}catch{el('form-status').textContent='الحفظ ما تمّش. اتأكد إن المتصفح يسمح بالتخزين.'}finally{busy=false;el('save').disabled=false}});
+el('cancel').addEventListener('click',()=>{if(!busy)el('form-dialog').close()});
 el('export').addEventListener('click',()=>{const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify({version:3,cars:[{id:0,name:'العربية الأولى'},...cars],records:allRows},null,2)],{type:'application/json'}));a.href=url;a.download='car-maintenance-'+localDate()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 el('car-form').addEventListener('submit',async e=>{e.preventDefault();if(!db||busy)return;const name=el('car-name').value.trim();if(!name){el('car-status').textContent='اكتب اسم العربية.';return}if(name==='العربية الأولى'||cars.some(c=>c.name===name)){el('car-status').textContent='الاسم ده موجود بالفعل.';return}
 busy=true;el('car-add').disabled=true;try{const id=await transact('readwrite',s=>s.add({name}),'cars');cars.push({id,name});el('car-form').reset();renderCars();el('export').disabled=false;el('car-status').textContent='تمت إضافة العربية. اختارها عشان تبدأ تسجل صيانتها.'}catch{el('car-status').textContent='العربية ما اتحفظتش.'}finally{busy=false;el('car-add').disabled=false}});
-reset();openDB().then(async x=>{db=x;cars=await transact('readonly',s=>s.getAll(),'cars');if(activeCar&&!cars.some(c=>c.id===activeCar))activeCar=0;await refresh();el('status').textContent='';el('save').disabled=false;el('car-add').disabled=false}).catch(()=>{el('status').textContent='التخزين المحلي غير متاح في المتصفح ده.';el('car-status').textContent=el('status').textContent;});
+reset();openDB().then(async x=>{db=x;cars=await transact('readonly',s=>s.getAll(),'cars');if(activeCar&&!cars.some(c=>c.id===activeCar))activeCar=0;await refresh();storageReady=true;renderSystemView();el('status').textContent='';el('save').disabled=false;el('car-add').disabled=false}).catch(()=>{el('status').textContent='التخزين المحلي غير متاح في المتصفح ده.';el('car-status').textContent=el('status').textContent;});
 if('serviceWorker'in navigator){const state=el('offline');const ready=()=>{if(navigator.serviceWorker.controller)state.textContent='جاهز للاستخدام بدون إنترنت'};navigator.serviceWorker.addEventListener('controllerchange',ready);navigator.serviceWorker.register('./sw.js').then(ready).catch(()=>{state.textContent='العمل بدون إنترنت غير متاح هنا'})}else el('offline').textContent='العمل بدون إنترنت غير متاح هنا';
 
 const installButton=el('install'),installHelp=el('install-help');

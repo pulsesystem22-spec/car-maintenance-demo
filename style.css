@@ -40,3 +40,25 @@ html{scroll-padding-bottom:calc(105px + env(safe-area-inset-bottom,0px))}
 .install-button:focus-visible{outline-color:#b5e5cf}
 header .install-help{margin:12px 0 0;max-width:58ch;font-size:.88rem;color:#ecfaf3}
 @media (display-mode:standalone){#install,#install-help{display:none!important}}
+
+/* Vehicle identity and horizontally scrollable maintenance systems. */
+.vehicle-systems{min-width:0;margin:14px 0 0;padding:14px 14px 8px;border-radius:20px;background:#fff;border:1px solid #d6e5df}
+.vehicle-heading{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.vehicle-heading h2{margin:0;overflow-wrap:anywhere;color:#102c34;font-size:1.15rem}
+.vehicle-kicker{color:#48645f;font-size:.76rem;font-weight:650}
+.vehicle-icon,.system-icon{display:grid;place-items:center;flex:none}
+.vehicle-icon{width:50px;height:50px;border-radius:16px;color:#fff;background:linear-gradient(135deg,#102c34,#235648)}
+.vehicle-icon svg,.system-icon svg{height:25px;width:25px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.systems-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:5px}
+.systems-heading h3{font-size:.9rem;margin:0}.systems-heading span{font-size:.72rem;color:#48645f}
+.system-strip{display:flex;align-items:stretch;gap:8px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:inline proximity;scrollbar-width:thin;scrollbar-color:#99c0b2 transparent;padding:5px 3px 9px}
+.system-tab{display:grid;align-content:start;justify-items:center;gap:6px;flex:0 0 auto;min-width:79px;max-width:108px;padding:7px;border:1px solid #d3e3db;border-radius:14px;background:#f4f8f6;color:#164b41;scroll-snap-align:start}
+.system-icon{width:34px;height:34px;border-radius:10px;background:#e5f2eb}
+.system-icon svg{width:21px;height:21px}
+.system-tab[aria-pressed=true]{background:#185c50;color:white;border-color:#185c50}
+.system-tab[aria-pressed=true] .system-icon{background:#fff;color:#185c50}
+.system-tab:focus-visible{outline-offset:1px}
+.system-name{font-size:.76rem;line-height:1.2;text-align:center}
+.system-context{margin:-7px 0 13px;color:#48645f;font-size:.85rem}
+.record-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.system-chip{font-size:.72rem;font-weight:700;color:#185c50;background:#e6f3ec;padding:2px 8px;border-radius:999px}

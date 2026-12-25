@@ -93,18 +93,27 @@ function openDetails(row){
  }));
  el('record-dialog').showModal();
 }
-const roadPaths={
- right:'M180 -2 V2 H260 C304 2 328 27 328 60 C328 93 304 118 260 118 H180 V122',
- left:'M180 -2 V2 H100 C56 2 32 27 32 60 C32 93 56 118 100 118 H180 V122',
- end:'M180 -2 V48'
-};
+function drawRoute(count){
+ const row=120,end=112;
+ const map=el('route-map');
+ const finish=count*row+48;
+ let d=count?'M 99 14':'M 180 15 V 48';
+ for(let i=0;i<count;i++){
+  const y=i*row+14,right=i%2===0;
+  const near=right?258:102,edge=right?327:33,control=right?304:56;
+  d+=' H '+near+' C '+control+' '+y+' '+edge+' '+(y+25)+' '+edge+' '+(y+60)+' C '+edge+' '+(y+95)+' '+control+' '+(y+120)+' '+near+' '+(y+120);
+  if(i===count-1){const turn=right?201:159;d+=' H '+turn+' Q 180 '+(y+120)+' 180 '+(y+142)+' V '+finish}
+ }
+ map.setAttribute('viewBox','0 0 360 '+(count*row+end));
+ el('route-bed').setAttribute('d',d);
+ el('route-dash').setAttribute('d',d);
+}
 const plusIcon='<path d="M12 5v14M5 12h14"/>';
 const toolIcon='<path d="m14.8 6.7 2.5 2.5L21 5.5a5.5 5.5 0 0 1-7.1 7.1L7 19.5a1.8 1.8 0 0 1-2.5-2.5l6.9-6.9a5.5 5.5 0 0 1 7.1-7.1z"/>';
 function routeRow(row,index){
  const isAdd=!row;
  const side=isAdd?'end':index%2?'left':'right';
  const li=p('li','','route-row route-'+side);
- li.insertAdjacentHTML('afterbegin','<svg class="road-svg" viewBox="0 0 360 120" preserveAspectRatio="none" aria-hidden="true"><path class="road-bed" d="'+roadPaths[side]+'"/><path class="road-dash" d="'+roadPaths[side]+'"/></svg>');
  const b=button('','station-button',()=>isAdd?openEntry(null):openDetails(row));
  const icon=isAdd?plusIcon:(systems.find(s=>s[0]===storedSystem(row))?.[2]||toolIcon);
  b.innerHTML='<span class="station-disc"><svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg></span>';
@@ -116,6 +125,7 @@ function routeRow(row,index){
 }
 function renderRecords(shown){
  const timeline=[...shown].reverse();
+ drawRoute(timeline.length);
  el('records').replaceChildren(...timeline.map(routeRow),routeRow(null,timeline.length));
 }
 selectSystem('all');

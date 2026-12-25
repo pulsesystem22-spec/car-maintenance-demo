@@ -1,4 +1,4 @@
-const cacheName='car-maintenance-cache-v12';
+const cacheName='car-maintenance-cache-v13';
 const scope=new URL(self.registration.scope);
 const urls=['./','./index.html','./style.css?v=6','./app.js?v=6','./app.webmanifest?v=6','./icon.svg','./icon-192.png','./icon-512.png'].map(p=>new URL(p,scope).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(cacheName);await cache.addAll(urls.map(url=>new Request(url,{cache:'reload'})));await self.skipWaiting()})()));

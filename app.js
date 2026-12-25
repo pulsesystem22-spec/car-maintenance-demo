@@ -123,7 +123,9 @@ function routeRow(row,index){
   const km=p('span',kmKnown?fmt.format(row.km)+' كم':'غير مسجّل','station-km');
   km.setAttribute('dir','rtl');
   km.setAttribute('aria-label',kmKnown?'قراءة العداد: '+km.textContent:'قراءة العداد غير مسجّلة');
-  b.querySelector('.station-disc').append(km);
+  const dial=b.querySelector('.station-disc');
+  dial.classList.add('station-gauge');
+  dial.append(km);
  }
  const caption=p('span','','station-caption');
  caption.append(p('strong',isAdd?'إضافة صيانة جديدة':row.job));

@@ -112,3 +112,20 @@ body:has(.maintenance-dialog[open]){overflow:hidden}
 .route-row:not(.route-end) .station-disc svg{width:43%;height:43%;flex:none}
 .station-km{display:block;max-width:100%;font-size:clamp(8px,2.27vw,10px);font-weight:800;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums;background:#fff7da;color:#24383a;border:1px solid #c4912650;border-radius:6px;padding:1px 3px}
 @media(max-width:340px){.route-row:not(.route-end) .station-disc{width:43px}.station-km{font-size:7.5px;padding-inline:2px}}
+
+/* Dark dashboard face, a segmented orange ring, and the recorded distance. */
+.route-row:not(.route-end) .station-gauge{
+ isolation:isolate;width:clamp(59px,17vw,75px);gap:1px;
+ color:#fff3e7;background:radial-gradient(ellipse at 50% 38%,#4c1b11 0%,#16100e 48%,#090d0e 72%);
+ border:1px solid #301e1b;box-shadow:0 0 0 2px #fff6ec,0 4px 10px #491f1b38
+}
+.station-gauge::before,.station-gauge::after{
+ content:"";position:absolute;inset:1px;border-radius:50%;pointer-events:none;z-index:-1;
+ mask-image:radial-gradient(farthest-side,transparent 74%,#000 75% 98%,transparent 99%),conic-gradient(from 226deg,#000 0deg 268deg,transparent 268deg);
+ mask-composite:intersect
+}
+.station-gauge::before{background:conic-gradient(from 226deg,#ffe7a4,#ff8a3b 55deg,#f45332 140deg,#ed4626 225deg,#ff9460 268deg,transparent 268deg)}
+.station-gauge::after{background:repeating-conic-gradient(from 226deg,#231415 0deg 2deg,transparent 2deg 22.3deg);opacity:.87}
+.route-row:not(.route-end) .station-gauge svg{width:28%;height:28%;color:#ffae77;margin-top:2px}
+.station-gauge .station-km{margin-top:2px;color:#fff9ef;background:none;border:none;padding:0 1px;letter-spacing:-.035em;font-size:clamp(8px,2.4vw,11px)}
+@media(max-width:340px){.route-row:not(.route-end) .station-gauge{width:54px}.station-gauge .station-km{font-size:8px}}

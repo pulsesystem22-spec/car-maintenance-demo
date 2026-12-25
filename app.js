@@ -43,8 +43,6 @@ for(const [id,label,icon] of systems){
  b.append(p('span',label,'system-name'));
  el('system-strip').append(b);
 }
-selectSystem('all');
-
 const views=['home','cars','more'];
 const nav=document.querySelector('.bottom-nav'),dockPath=el('dock-path');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -120,6 +118,7 @@ function renderRecords(shown){
  const timeline=[...shown].reverse();
  el('records').replaceChildren(...timeline.map(routeRow),routeRow(null,timeline.length));
 }
+selectSystem('all');
 el('record-close').addEventListener('click',()=>el('record-dialog').close());
 el('form-close').addEventListener('click',()=>{if(!busy)el('form-dialog').close()});
 el('form-dialog').addEventListener('cancel',event=>{if(busy)event.preventDefault()});

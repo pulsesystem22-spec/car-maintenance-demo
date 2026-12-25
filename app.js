@@ -155,7 +155,7 @@ if(!job){el('form-status').textContent='اكتب نوع الصيانة.';return}
 if((km&&!/^[0-9]{1,9}$/.test(km))||(cost&&!/^[0-9]{1,10}(\.[0-9]{1,2})?$/.test(cost))){el('form-status').textContent='العداد رقم صحيح والتكلفة رقم بالجنيه، بدون فواصل آلاف.';return}
 const row={job,date,carId:activeCar,system:activeSystem==='all'?null:activeSystem,km:km?Number(km):null,cost:cost?Number(cost):null,shop:field('shop').value.trim(),note:field('note').value.trim()};if(editing!==null)row.id=editing;busy=true;el('save').disabled=true;try{await transact('readwrite',s=>s.put(row));await refresh();el('form-dialog').close();el('status').textContent='اتحفظت على الجهاز ده.'}catch{el('form-status').textContent='الحفظ ما تمّش. اتأكد إن المتصفح يسمح بالتخزين.'}finally{busy=false;el('save').disabled=false}});
 el('cancel').addEventListener('click',()=>{if(!busy)el('form-dialog').close()});
-el('export').addEventListener('click',()=>{const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify({version:3,cars:[{id:0,name:'العربية الأولى'},...cars],records:allRows},null,2)],{type:'application/json'}));a.href=url;a.download='car-maintenance-'+localDate()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+el('export').addEventListener('click',()=>{const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify(backupData(),null,2)],{type:'application/json'}));a.href=url;a.download='car-maintenance-'+localDate()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 el('car-form').addEventListener('submit',async e=>{e.preventDefault();if(!db||busy)return;const name=el('car-name').value.trim();if(!name){el('car-status').textContent='اكتب اسم العربية.';return}if(name==='العربية الأولى'||cars.some(c=>c.name===name)){el('car-status').textContent='الاسم ده موجود بالفعل.';return}
 busy=true;el('car-add').disabled=true;try{const id=await transact('readwrite',s=>s.add({name}),'cars');cars.push({id,name});el('car-form').reset();renderCars();el('export').disabled=false;el('car-status').textContent='تمت إضافة العربية. اختارها عشان تبدأ تسجل صيانتها.'}catch{el('car-status').textContent='العربية ما اتحفظتش.'}finally{busy=false;el('car-add').disabled=false}});
 reset();openDB().then(async x=>{db=x;cars=await transact('readonly',s=>s.getAll(),'cars');if(activeCar&&!cars.some(c=>c.id===activeCar))activeCar=0;await refresh();storageReady=true;renderSystemView();el('status').textContent='';el('save').disabled=false;el('car-add').disabled=false}).catch(()=>{el('status').textContent='التخزين المحلي غير متاح في المتصفح ده.';el('car-status').textContent=el('status').textContent;});
@@ -179,3 +179,132 @@ installButton.addEventListener('click',async()=>{
  const prompt=installPrompt;installPrompt=null;hideInstallHelp();installButton.disabled=true;
  try{await prompt.prompt();const choice=await prompt.userChoice;if(choice.outcome==='accepted')setInstalled()}catch{explainInstall()}finally{installButton.disabled=false}
 });
+
+// Google Drive backup for this browser; authorization is deliberately kept in memory.
+function backupData(){return {version:3,cars:[{id:0,name:'العربية الأولى'},...cars],records:allRows}}
+function initDriveBackup(){
+ const scope='https://www.googleapis.com/auth/drive.file', key='car-maintenance-drive-v1';
+ const api='https://www.googleapis.com/drive/v3/files';
+ const uploadApi='https://www.googleapis.com/upload/drive/v3/files';
+ const clientPattern=/^\d+-[a-z0-9-]+\.apps\.googleusercontent\.com$/i;
+ const nodes={};for(const id of ['connect','now','disconnect','auto','status','last','open','settings','origin','client','configure'])nodes[id]=el('drive-'+id);
+ let config={};try{config=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+ let token='',expires=0,identity='',account='',requesting=false,uploading=false,gis=null,lastTry=0;
+ const persist=()=>{try{localStorage.setItem(key,JSON.stringify(config));return true}catch{return false}};
+ const status=message=>{nodes.status.textContent=message};
+ const authorized=()=>Boolean(token&&identity&&Date.now()<expires);
+ function render(){
+  nodes.connect.textContent=config.linked?'إعادة ربط حساب Google':'ربط حساب Google';
+  nodes.connect.disabled=requesting||uploading;
+  nodes.configure.disabled=requesting||uploading;
+  nodes.now.disabled=!authorized()||uploading||!storageReady||!navigator.onLine;
+  nodes.disconnect.hidden=!config.linked;nodes.disconnect.disabled=requesting||uploading;
+  nodes.auto.checked=Boolean(config.auto);
+  const last=config.last;
+  nodes.last.textContent=last?.time?'آخر نسخة: '+new Date(last.time).toLocaleString('ar-EG'):'لسه مفيش نسخة على درايف.';
+  nodes.open.hidden=!last?.id;
+  if(last?.id)nodes.open.href='https://drive.google.com/open?id='+encodeURIComponent(last.id);
+ }
+ function sdk(){
+  if(window.google?.accounts?.oauth2)return Promise.resolve(window.google.accounts.oauth2);
+  if(!gis){gis=new Promise((resolve,reject)=>{
+   let s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
+   s.onload=()=>window.google?.accounts?.oauth2?resolve(window.google.accounts.oauth2):reject(Error('sdk'));
+   s.onerror=()=>{s.remove();reject(Error('sdk'))};document.head.append(s);
+  }).catch(error=>{gis=null;throw error})}
+  return gis;
+ }
+ async function request(url,options={}){
+  const reply=await fetch(url,{...options,cache:'no-store',signal:AbortSignal.timeout(25000),headers:{...options.headers,Authorization:'Bearer '+token}});
+  if(!reply.ok)throw Object.assign(Error('drive'),{status:reply.status});
+  return reply.json();
+ }
+ function due(){return config.last?.day!==localDate()||config.last?.identity!==identity}
+ async function backup(manual=false){
+  if(uploading||!authorized()||!storageReady||!navigator.onLine)return;
+  if(!manual&&(!config.auto||!due()||document.visibilityState!=='visible'||Date.now()-lastTry<60000))return;
+  lastTry=Date.now();
+  uploading=true;render();status('جاري رفع النسخة…');
+  try{
+   if(!config.device){config.device=crypto.randomUUID();if(!persist())throw Error('storage')}
+   const day=localDate();
+   const name='Car-maintenance-'+day+'-'+config.device.slice(0,8)+'.json';
+   const q=new URLSearchParams({q:"trashed = false and name = '"+name+"'",spaces:'drive',fields:'files(id,name,modifiedTime)',pageSize:'10'});
+   const {files}=await request(api+'?'+q);
+   const existing=files?.[0]?.id;
+   if(existing&&!manual){
+    config.last={id:existing,identity,day,time:Date.parse(files[0].modifiedTime)||Date.now()};persist();status('نسخة النهارده موجودة على درايف.');return;
+   }
+   const boundary='car_backup_'+crypto.randomUUID();
+   const fileData=JSON.stringify({...backupData(),exportedAt:new Date().toISOString()},null,2);
+   const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',JSON.stringify({name,mimeType:'application/json'}),'\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',fileData,'\r\n--'+boundary+'--\r\n']);
+   const url=uploadApi+(existing?'/'+encodeURIComponent(existing):'')+'?uploadType=multipart&fields=id';
+   const uploaded=await request(url,{method:existing?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
+   if(!uploaded.id)throw Error('unverified');
+   config.last={id:uploaded.id,identity,day,time:Date.now()};persist();
+   status('النسخة اتحفظت على Google Drive.');
+  }catch(error){
+   if(error.status===401){token='';expires=0;status('إذن Google انتهى. اضغط «إعادة ربط حساب Google».')}
+   else if(error.status===403)status('Google رفض الرفع. اتأكد إن Drive API مفعّل وإن الحساب مسموح له.');
+   else status('النسخة ما اترفعتش. جرّب تاني لما النت يبقى متاح.');
+  }finally{uploading=false;render()}
+ }
+ nodes.origin.textContent=location.origin;nodes.client.value=config.clientId||'';
+ nodes.configure.onclick=()=>{
+  const value=nodes.client.value.trim();
+  if(!clientPattern.test(value)){status('اكتب OAuth Client ID صحيح من Google Cloud.');return}
+  const previous={...config};
+  if(value!==config.clientId){config.clientId=value;config.linked=false;delete config.last;}
+  if(!persist()){config=previous;status('المتصفح ما قدرش يحفظ الإعداد.');return}
+  if(value!==previous.clientId){token='';identity='';expires=0;}
+  status('الإعداد اتحفظ. اضغط «ربط حساب Google».');render();
+ };
+ nodes.connect.onclick=async ()=>{
+  if(requesting||uploading)return;
+  if(!clientPattern.test(config.clientId||'')){nodes.settings.open=true;status('احفظ OAuth Client ID من إعداد Google Cloud الأول.');nodes.client.focus();return}
+  if(!navigator.onLine){status('اتصل بالإنترنت الأول.');return}
+  // If the library isn't ready, load it first and preserve a fresh user gesture for the popup.
+  if(!window.google?.accounts?.oauth2){
+   requesting=true;render();status('جاري تجهيز تسجيل الدخول…');
+   try{await sdk();status('Google جاهز. اضغط زر الربط مرة تانية.')}catch{status('ما قدرناش نفتح تسجيل دخول Google. جرّب تاني.')}
+   finally{requesting=false;render()}
+   return;
+  }
+  requesting=true;render();
+  const finish=message=>{requesting=false;status(message);render()};
+  try{
+   const oauth=window.google.accounts.oauth2;
+   const client=oauth.initTokenClient({client_id:config.clientId,scope,include_granted_scopes:false,
+    error_callback:()=>finish('نافذة Google اتقفلت أو ما فتحتش. جرّب تاني.'),
+    callback:async response=>{
+     if(response.error||!response.access_token||!oauth.hasGrantedAllScopes(response,scope)){finish('الربط ما تمّش. لازم توافق على إذن ملفات النسخ الاحتياطي.');return}
+     token=response.access_token;expires=Date.now()+Math.max(0,Number(response.expires_in)-45)*1000;
+     try{
+      const {user}=await request('https://www.googleapis.com/drive/v3/about?fields=user(permissionId,emailAddress)');
+      if(!user?.permissionId)throw Error('account');
+      identity=user.permissionId;account=user.emailAddress||'';
+      if(config.last?.identity!==identity)delete config.last;
+      config.linked=true;if(config.auto===undefined)config.auto=true;persist();
+      lastTry=0;finish(account?'متصل بـ '+account:'متصل بحساب Google.');void backup();
+     }catch{token='';identity='';expires=0;finish('ما قدرناش نتحقق من حساب Drive. اتأكد إن Google Drive API مفعّل.')}
+    }});
+   client.requestAccessToken({prompt:'select_account'});
+  }catch{finish('ما قدرناش نفتح نافذة Google. جرّب تاني.')}
+ };
+ nodes.now.onclick=()=>void backup(true);
+ nodes.auto.onchange=()=>{config.auto=nodes.auto.checked;persist();if(config.auto){lastTry=0;void backup()}};
+ nodes.disconnect.onclick=()=>{
+  config.linked=false;config.auto=false;persist();token='';identity='';account='';expires=0;
+  status('اتوقف الربط على الجهاز ده. النسخ اللي على درايف لسه موجودة.');render();
+ };
+ function tick(){
+  if(config.linked&&token&&!authorized()&&!requesting&&!uploading){
+   token='';status('إذن Google انتهى. اضغط «إعادة ربط حساب Google».');
+  }
+  render();void backup();
+ }
+ if(config.linked)status('أعد الربط لتجديد إذن Google على الجهاز ده.');
+ if(config.clientId&&navigator.onLine)void sdk().catch(()=>{});
+ document.addEventListener('visibilitychange',tick);window.addEventListener('online',tick);window.addEventListener('offline',render);setInterval(tick,30000);render();
+}
+initDriveBackup();

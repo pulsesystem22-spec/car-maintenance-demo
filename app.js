@@ -116,8 +116,15 @@ function routeRow(row,index){
  const side=isAdd?'end':index%2?'left':'right';
  const li=p('li','','route-row route-'+side);
  const b=button('','station-button',()=>isAdd?openEntry(null):openDetails(row));
- const icon=isAdd?plusIcon:(systems.find(s=>s[0]===storedSystem(row))?.[2]||toolIcon);
+ const icon=isAdd?plusIcon:toolIcon;
  b.innerHTML='<span class="station-disc"><svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg></span>';
+ if(!isAdd){
+  const kmKnown=Number.isFinite(row.km)&&row.km>=0;
+  const km=p('span',kmKnown?fmt.format(row.km)+' كم':'غير مسجّل','station-km');
+  km.setAttribute('dir','rtl');
+  km.setAttribute('aria-label',kmKnown?'قراءة العداد: '+km.textContent:'قراءة العداد غير مسجّلة');
+  b.querySelector('.station-disc').append(km);
+ }
  const caption=p('span','','station-caption');
  caption.append(p('strong',isAdd?'إضافة صيانة جديدة':row.job));
  if(!isAdd){caption.append(p('small',dateFmt.format(new Date(row.date+'T12:00:00'))));const label=systemLabel(storedSystem(row));if(label)caption.append(p('span',label,'station-category'))}

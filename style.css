@@ -106,3 +106,9 @@ body:has(.maintenance-dialog[open]){overflow:hidden}
 .route-start-car{width:clamp(43px,12vw,56px);height:auto;color:#235648;transform:translateY(5px);flex:none}
 
 .route-start-label{display:inline-flex;align-items:center;gap:4px;letter-spacing:.06em}.route-start-flag{width:20px;height:20px;flex:none}
+
+/* Each maintenance stop doubles as a small odometer. The add stop stays unchanged. */
+.route-row:not(.route-end) .station-disc{width:clamp(48px,14vw,61px);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:3px 2px;border-radius:50%}
+.route-row:not(.route-end) .station-disc svg{width:43%;height:43%;flex:none}
+.station-km{display:block;max-width:100%;font-size:clamp(8px,2.27vw,10px);font-weight:800;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums;background:#fff7da;color:#24383a;border:1px solid #c4912650;border-radius:6px;padding:1px 3px}
+@media(max-width:340px){.route-row:not(.route-end) .station-disc{width:43px}.station-km{font-size:7.5px;padding-inline:2px}}

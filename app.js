@@ -186,17 +186,23 @@ function initDriveBackup(){
  const scope='https://www.googleapis.com/auth/drive.file', key='car-maintenance-drive-v1';
  const api='https://www.googleapis.com/drive/v3/files';
  const uploadApi='https://www.googleapis.com/upload/drive/v3/files';
- const clientPattern=/^\d+-[a-z0-9-]+\.apps\.googleusercontent\.com$/i;
- const nodes={};for(const id of ['connect','now','disconnect','auto','status','last','open','settings','origin','client','configure'])nodes[id]=el('drive-'+id);
+ const clientId='794022496803-umjd0m5ksl1mtj9dpttc8km34dcj8s61.apps.googleusercontent.com';
+ const nodes={};for(const id of ['connect','now','disconnect','auto','status','last','open','account'])nodes[id]=el('drive-'+id);
  let config={};try{config=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
  let token='',expires=0,identity='',account='',requesting=false,uploading=false,gis=null,lastTry=0;
  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(config));return true}catch{return false}};
+ if(config.oauthClientId!==clientId){
+  config={oauthClientId:clientId,auto:false,device:config.device};
+  persist();
+ }
  const status=message=>{nodes.status.textContent=message};
  const authorized=()=>Boolean(token&&identity&&Date.now()<expires);
  function render(){
   nodes.connect.textContent=config.linked?'إعادة ربط حساب Google':'ربط حساب Google';
   nodes.connect.disabled=requesting||uploading;
-  nodes.configure.disabled=requesting||uploading;
+  nodes.account.hidden=!config.email;
+  nodes.account.textContent=config.email?'حساب النسخ: '+config.email:'';
+  nodes.auto.disabled=!authorized()||uploading;
   nodes.now.disabled=!authorized()||uploading||!storageReady||!navigator.onLine;
   nodes.disconnect.hidden=!config.linked;nodes.disconnect.disabled=requesting||uploading;
   nodes.auto.checked=Boolean(config.auto);
@@ -249,19 +255,8 @@ function initDriveBackup(){
    else status('النسخة ما اترفعتش. جرّب تاني لما النت يبقى متاح.');
   }finally{uploading=false;render()}
  }
- nodes.origin.textContent=location.origin;nodes.client.value=config.clientId||'';
- nodes.configure.onclick=()=>{
-  const value=nodes.client.value.trim();
-  if(!clientPattern.test(value)){status('اكتب OAuth Client ID صحيح من Google Cloud.');return}
-  const previous={...config};
-  if(value!==config.clientId){config.clientId=value;config.linked=false;delete config.last;}
-  if(!persist()){config=previous;status('المتصفح ما قدرش يحفظ الإعداد.');return}
-  if(value!==previous.clientId){token='';identity='';expires=0;}
-  status('الإعداد اتحفظ. اضغط «ربط حساب Google».');render();
- };
  nodes.connect.onclick=async ()=>{
   if(requesting||uploading)return;
-  if(!clientPattern.test(config.clientId||'')){nodes.settings.open=true;status('احفظ OAuth Client ID من إعداد Google Cloud الأول.');nodes.client.focus();return}
   if(!navigator.onLine){status('اتصل بالإنترنت الأول.');return}
   // If the library isn't ready, load it first and preserve a fresh user gesture for the popup.
   if(!window.google?.accounts?.oauth2){
@@ -274,7 +269,7 @@ function initDriveBackup(){
   const finish=message=>{requesting=false;status(message);render()};
   try{
    const oauth=window.google.accounts.oauth2;
-   const client=oauth.initTokenClient({client_id:config.clientId,scope,include_granted_scopes:false,
+   const client=oauth.initTokenClient({client_id:clientId,scope,include_granted_scopes:false,
     error_callback:()=>finish('نافذة Google اتقفلت أو ما فتحتش. جرّب تاني.'),
     callback:async response=>{
      if(response.error||!response.access_token||!oauth.hasGrantedAllScopes(response,scope)){finish('الربط ما تمّش. لازم توافق على إذن ملفات النسخ الاحتياطي.');return}
@@ -283,18 +278,20 @@ function initDriveBackup(){
       const {user}=await request('https://www.googleapis.com/drive/v3/about?fields=user(permissionId,emailAddress)');
       if(!user?.permissionId)throw Error('account');
       identity=user.permissionId;account=user.emailAddress||'';
-      if(config.last?.identity!==identity)delete config.last;
-      config.linked=true;if(config.auto===undefined)config.auto=true;persist();
-      lastTry=0;finish(account?'متصل بـ '+account:'متصل بحساب Google.');void backup();
+      const sameAccount=config.linked&&config.identity===identity;
+      if(!sameAccount){config.auto=false;delete config.last}
+      config.linked=true;config.email=account;config.identity=identity;persist();
+      lastTry=0;finish('اتربط حساب Google. اضغط «اعمل نسخة الآن» أو فعّل النسخ التلقائي.');
+      if(sameAccount)void backup();
      }catch{token='';identity='';expires=0;finish('ما قدرناش نتحقق من حساب Drive. اتأكد إن Google Drive API مفعّل.')}
     }});
    client.requestAccessToken({prompt:'select_account'});
   }catch{finish('ما قدرناش نفتح نافذة Google. جرّب تاني.')}
  };
  nodes.now.onclick=()=>void backup(true);
- nodes.auto.onchange=()=>{config.auto=nodes.auto.checked;persist();if(config.auto){lastTry=0;void backup()}};
+ nodes.auto.onchange=()=>{if(!authorized()){render();return}config.auto=nodes.auto.checked;persist();if(config.auto){lastTry=0;void backup()}};
  nodes.disconnect.onclick=()=>{
-  config.linked=false;config.auto=false;persist();token='';identity='';account='';expires=0;
+  config.linked=false;config.auto=false;delete config.email;delete config.identity;delete config.last;persist();token='';identity='';account='';expires=0;
   status('اتوقف الربط على الجهاز ده. النسخ اللي على درايف لسه موجودة.');render();
  };
  function tick(){
@@ -304,7 +301,7 @@ function initDriveBackup(){
   render();void backup();
  }
  if(config.linked)status('أعد الربط لتجديد إذن Google على الجهاز ده.');
- if(config.clientId&&navigator.onLine)void sdk().catch(()=>{});
+ if(navigator.onLine)void sdk().catch(()=>{});
  document.addEventListener('visibilitychange',tick);window.addEventListener('online',tick);window.addEventListener('offline',render);setInterval(tick,30000);render();
 }
 initDriveBackup();

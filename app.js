@@ -73,8 +73,13 @@ function openEntry(row){
  el('form-dialog').showModal();
  field('job').focus();
 }
+function jobLines(job){return String(job??'').split(/\r\n?|\n/).map(line=>line.trim()).filter(Boolean)}
 function openDetails(row){
- el('record-name').textContent=row.job;
+ const lines=jobLines(row.job);
+ const jobs=el('record-jobs');
+ el('record-name').textContent=lines.length===1?lines[0]:'بنود الصيانة';
+ jobs.hidden=lines.length<2;
+ jobs.replaceChildren(...(jobs.hidden?[]:lines.map(line=>p('li',line))));
  const values=[
   ['النظام',systemLabel(storedSystem(row))||'بدون تصنيف'],
   ['التاريخ',dateFmt.format(new Date(row.date+'T12:00:00'))],
@@ -128,7 +133,9 @@ function routeRow(row,index){
   dial.append(km);
  }
  const caption=p('span','','station-caption');
- caption.append(p('strong',isAdd?'إضافة صيانة جديدة':row.job));
+ const lines=isAdd?[]:jobLines(row.job);
+ caption.append(p('strong',isAdd?'إضافة صيانة جديدة':lines[0]||'صيانة'));
+ if(lines.length>1){caption.append(p('small',fmt.format(lines.length)+' بنود'));}
  if(!isAdd){caption.append(p('small',dateFmt.format(new Date(row.date+'T12:00:00'))));const label=systemLabel(storedSystem(row));if(label)caption.append(p('span',label,'station-category'))}
  b.append(caption);b.disabled=isAdd&&!storageReady;li.append(b);
  return li;

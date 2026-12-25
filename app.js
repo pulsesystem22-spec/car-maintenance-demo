@@ -94,17 +94,18 @@ function openDetails(row){
  el('record-dialog').showModal();
 }
 function drawRoute(count){
- const row=120,end=112;
+ const intro=52,row=120,end=112;
  const map=el('route-map');
- const finish=count*row+48;
- let d=count?'M 99 14':'M 180 15 V 48';
+ const finish=intro+count*row+48;
+ let d='M -12 '+(intro+14);
+ if(!count)d+=' H 154 Q 180 '+(intro+14)+' 180 '+(intro+37)+' V '+finish;
  for(let i=0;i<count;i++){
-  const y=i*row+14,right=i%2===0;
+  const y=intro+i*row+14,right=i%2===0;
   const near=right?258:102,edge=right?327:33,control=right?304:56;
   d+=' H '+near+' C '+control+' '+y+' '+edge+' '+(y+25)+' '+edge+' '+(y+60)+' C '+edge+' '+(y+95)+' '+control+' '+(y+120)+' '+near+' '+(y+120);
   if(i===count-1){const turn=right?201:159;d+=' H '+turn+' Q 180 '+(y+120)+' 180 '+(y+142)+' V '+finish}
  }
- map.setAttribute('viewBox','0 0 360 '+(count*row+end));
+ map.setAttribute('viewBox','0 0 360 '+(intro+count*row+end));
  el('route-bed').setAttribute('d',d);
  el('route-dash').setAttribute('d',d);
 }

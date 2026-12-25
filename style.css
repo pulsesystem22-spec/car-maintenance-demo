@@ -100,3 +100,7 @@ body:has(.maintenance-dialog[open]){overflow:hidden}
 #record-fields dd{margin:0;font-weight:650}
 #form-status,#record-status{font-size:.86rem;color:#8b2831;margin-top:6px}
 @media(max-width:340px){.station-caption{width:33%}.station-disc{width:37px}}
+
+.route-start{height:52px;display:flex;align-items:flex-end;direction:ltr;gap:10px;padding:8px 14px 0;position:relative}
+.route-start-label{font-size:clamp(.7rem,3.15vw,.88rem);line-height:1.2;font-weight:800;color:#17393b;padding-bottom:1px}
+.route-start-car{width:clamp(43px,12vw,56px);height:auto;color:#235648;transform:translateY(5px);flex:none}
